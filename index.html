@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Social Stylist</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #EAE5DD;
+      color: #292725;
+    }
+    header {
+      text-align: center;
+      padding: 45px 20px 30px;
+    }
+    header h1 {
+      font-family: Georgia, serif;
+      font-size: 42px;
+      font-weight: normal;
+      margin: 0 0 10px;
+    }
+    header p { color: #554D45; }
+    main {
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .panel {
+      background: #fffdfa;
+      padding: 28px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+    }
+    h2 { font-family: Georgia, serif; font-weight: normal; }
+    label {
+      display: block;
+      margin: 18px 0 7px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #C9BBAA;
+      border-radius: 7px;
+      background: white;
+      font: inherit;
+    }
+    textarea { min-height: 100px; resize: vertical; }
+    .features {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 18px 0;
+    }
+    .feature {
+      padding: 15px;
+      background: #EAE5DD;
+      border: 1px solid #C9BBAA;
+      border-radius: 8px;
+      cursor: pointer;
+      font: inherit;
+    }
+    .feature.active {
+      background: #554D45;
+      color: white;
+    }
+    button.generate {
+      width: 100%;
+      padding: 15px;
+      margin-top: 22px;
+      background: #554D45;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #result {
+      white-space: pre-wrap;
+      line-height: 1.6;
+      background: #f5f1eb;
+      padding: 16px;
+      border-radius: 8px;
+      min-height: 70px;
+    }
+    .small { color: #756b62; font-size: 13px; }
+    @media (max-width: 550px) {
+      header h1 { font-size: 34px; }
+      .features { grid-template-columns: 1fr; }
+      .panel { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>The Social Stylist</h1>
+    <p>Your salon. Your style. Your social presence.</p>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Create salon content</h2>
+      <p>Build a marketing prompt for your salon's next post or campaign.</p>
+
+      <label>Choose a feature</label>
+      <div class="features">
+        <button class="feature active" data-feature="Instagram Caption">Caption Creator</button>
+        <button class="feature" data-feature="Weekly Content Calendar">Content Calendar</button>
+        <button class="feature" data-feature="Salon Promotion Campaign">Promotion Creator</button>
+        <button class="feature" data-feature="Instagram Reel and Story Ideas">Reel & Story Ideas</button>
+      </div>
+
+      <label for="topic">Service or topic</label>
+      <input id="topic" placeholder="Example: blonde balayage">
+
+      <label for="details">Additional details</label>
+      <textarea id="details" placeholder="Describe the service, offer, or content you want to promote."></textarea>
+
+      <label for="platform">Social media platform</label>
+      <select id="platform">
+        <option>Instagram</option>
+        <option>TikTok</option>
+        <option>Both Instagram and TikTok</option>
+      </select>
+
+      <label for="tone">Brand voice</label>
+      <select id="tone">
+        <option>Trendy and conversational</option>
+        <option>Clean and sophisticated</option>
+        <option>Playful and fun</option>
+        <option>Educational and helpful</option>
+      </select>
+
+      <button class="generate" id="generate">Generate Content</button>
+      <p class="small">Your AI-generated content will appear below.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Your creative brief</h2>
+      <div id="result">Your content will appear here.</div>
+      <button class="generate" id="copy">Copy Content</button>
+      <p class="small" id="status"></p>
+    </section>
+  </main>
+
+  
+<script>
+let selectedFeature = "Instagram Caption";
+
+document.querySelectorAll(".feature").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".feature").forEach(item =>
+      item.classList.remove("active")
+    );
+    button.classList.add("active");
+    selectedFeature = button.dataset.feature;
+  });
+});
+
+document.getElementById("generate").addEventListener("click", async () => {
+  const topic = document.getElementById("topic").value;
+  const details = document.getElementById("details").value;
+  const platform = document.getElementById("platform").value;
+  const tone = document.getElementById("tone").value;
+  const result = document.getElementById("result");
+  const status = document.getElementById("status");
+
+  const prompt = `Act as The Social Stylist, an expert AI marketing assistant for a trendy, modern hair salon targeting women ages 18–35.
+
+Brand aesthetic: clean, neutral, and modern.
+Brand voice: ${tone}.
+Create: ${selectedFeature}.
+Service or topic: ${topic}.
+Additional details: ${details}.
+Platform: ${platform}.
+
+Create original, ready-to-use marketing content. Make it specific, creative, and appropriate for the platform.`;
+
+  result.textContent = "Creating your content...";
+  status.textContent = "The Social Stylist AI is working...";
+
+  try {
+    const response = await fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error);
+
+    result.textContent = data.result;
+    status.textContent = "Your AI content is ready!";
+  } catch (error) {
+    result.textContent = "Something went wrong. Please try again.";
+    status.textContent = error.message;
+  }
+});
+
+document.getElementById("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(
+      document.getElementById("result").textContent
+    );
+    document.getElementById("status").textContent = "Copied!";
+  } catch {
+    document.getElementById("status").textContent =
+      "Please select and copy your content.";
+  }
+});
+</script>
+
+</body>
+</html>
